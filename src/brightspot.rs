@@ -154,7 +154,7 @@ impl Brightspot {
             return Ok(());
         }
         // angles in radians
-        let theta = TAU * self.az / 360.0;
+        let theta = TAU * self.get_absolute_azimuth() / 360.0;
         let alpha = TAU * self.yaw / 360.0;
         let tilt_spot = TAU * self.tilt / 360.0;
 
@@ -271,6 +271,12 @@ impl Brightspot {
         alpha + TAU/4.0
     }
 
+    // azimuth of bright spot relative to the line of centres, given azimuth w.r.t the disc tangent (in degrees)
+    pub fn get_absolute_azimuth(&self) -> f64 {
+        let alpha = self.get_tangent();
+        self.az + alpha * 360.0 / TAU
+    }
+
     ///
     /// Computes light curve of spot assuming that it is a linear feature
     /// with an intensity that varies as (X/LS)**N*EXP(-X/LS) where X
@@ -287,7 +293,7 @@ impl Brightspot {
         let earth: Vec3 = set_earth_iangle(incl, phi);
         let cphi = (TAU * phi).cos();
         let sphi = (TAU * phi).sin();
-        let raz  = self.az * TAU / 360.0;
+        let raz  = self.get_absolute_azimuth() * TAU / 360.0;
         let caz = raz.cos();
         let saz = raz.sin();
 
@@ -374,7 +380,7 @@ impl Brightspot {
         }
         //println!("Using complex bright spot model");
 
-        let theta = TAU * self.az / 360.0;
+        let theta = TAU * self.get_absolute_azimuth() / 360.0;
         let alpha = TAU * self.yaw / 360.0;
         // find phase of brightest flux
         let tan_maxphi = 1.0 / (theta + alpha).tan();
