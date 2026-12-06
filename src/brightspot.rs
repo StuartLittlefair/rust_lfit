@@ -22,7 +22,7 @@ pub struct Brightspot {
     complex: bool, // whether to use the complex model
     q: f64, // mass ratio M2/M1
     rd: f64, // disc radius
-    az: f64, // BS azimuth
+    az: f64, // BS azimuth (degrees, w.r.t. the disc tangent at the BS position)
     frac: f64, // isotropic fraction
     scale: f64, // scale 
     exp1: f64, // exponent 1
@@ -281,7 +281,8 @@ impl Brightspot {
     /// Computes light curve of spot assuming that it is a linear feature
     /// with an intensity that varies as (X/LS)**N*EXP(-X/LS) where X
     /// is measured from one end. The peak at X = N*LS is positioned on the
-    /// at XS, YS and the line is rotated relative to X,Y axes by AZ
+    /// at XS, YS and the line is rotated relative to X,Y axes by the absolute
+    /// azimuth (AZ plus the angle of the disc tangent at XS, YS; see get_absolute_azimuth)
     /// Normalised to equal 1 at maximum if no eclipse.
     ///
     pub fn simple_flux(&self, q: f64, phi: f64, incl: f64) -> f64 {
