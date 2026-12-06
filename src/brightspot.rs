@@ -22,7 +22,7 @@ pub struct Brightspot {
     complex: bool, // whether to use the complex model
     q: f64, // mass ratio M2/M1
     rd: f64, // disc radius
-    az: f64, // BS azimuth
+    az: f64, // BS azimuth (degrees, w.r.t. the disc tangent at the BS position)
     frac: f64, // isotropic fraction
     scale: f64, // scale 
     exp1: f64, // exponent 1
@@ -122,7 +122,7 @@ impl Brightspot {
         exp1: Option<f64>, exp2: Option<f64>, 
         tilt: Option<f64>, yaw: Option<f64>) -> Result<(), RocheError> {
 
-        if (q - self.q).abs() < 1e-6 || (rd - self.rd).abs() < 1e-6 {
+        if (q - self.q).abs() > 1e-6 || (rd - self.rd).abs() > 1e-6 {
             self.q = q;
             self.rd = rd;
             let (x, y) = Self::spot_position(self.q, self.rd)?;
@@ -154,7 +154,7 @@ impl Brightspot {
             return Ok(());
         }
         // angles in radians
-        let theta = TAU * self.az / 360.0;
+        let theta = TAU * self.get_absolute_azimuth() / 360.0;
         let alpha = TAU * self.yaw / 360.0;
         let tilt_spot = TAU * self.tilt / 360.0;
 
@@ -261,21 +261,23 @@ impl Brightspot {
     }
 
     // tangent to disc rim at the bright spot position (in radians, relative to line of centres)
+    // Points 90 degrees ahead of the radius vector from the white dwarf to the spot.
     pub fn get_tangent(&self) -> f64 {
-        let mut alpha = (self.y).atan2(self.x);
-        if alpha < 0.0 {
-            // alpha is between -pi and pi
-            // if negative, the spot is slightly behind the disc (alpha > pi)
-            alpha  =  FRAC_PI_2 - alpha;
-        } 
-        alpha + TAU/4.0
+        self.y.atan2(self.x) + FRAC_PI_2
+    }
+
+    // azimuth of bright spot relative to the line of centres, given azimuth w.r.t the disc tangent (in degrees)
+    pub fn get_absolute_azimuth(&self) -> f64 {
+        let alpha = self.get_tangent();
+        self.az + alpha * 360.0 / TAU
     }
 
     ///
     /// Computes light curve of spot assuming that it is a linear feature
     /// with an intensity that varies as (X/LS)**N*EXP(-X/LS) where X
     /// is measured from one end. The peak at X = N*LS is positioned on the
-    /// at XS, YS and the line is rotated relative to X,Y axes by AZ
+    /// at XS, YS and the line is rotated relative to X,Y axes by the absolute
+    /// azimuth (AZ plus the angle of the disc tangent at XS, YS; see get_absolute_azimuth)
     /// Normalised to equal 1 at maximum if no eclipse.
     ///
     pub fn simple_flux(&self, q: f64, phi: f64, incl: f64) -> f64 {
@@ -287,7 +289,7 @@ impl Brightspot {
         let earth: Vec3 = set_earth_iangle(incl, phi);
         let cphi = (TAU * phi).cos();
         let sphi = (TAU * phi).sin();
-        let raz  = self.az * TAU / 360.0;
+        let raz  = self.get_absolute_azimuth() * TAU / 360.0;
         let caz = raz.cos();
         let saz = raz.sin();
 
@@ -374,7 +376,7 @@ impl Brightspot {
         }
         //println!("Using complex bright spot model");
 
-        let theta = TAU * self.az / 360.0;
+        let theta = TAU * self.get_absolute_azimuth() / 360.0;
         let alpha = TAU * self.yaw / 360.0;
         // find phase of brightest flux
         let tan_maxphi = 1.0 / (theta + alpha).tan();

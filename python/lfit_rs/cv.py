@@ -88,7 +88,8 @@ class CV:
         The parameters argument is a tuple, array or list which contains either
         14 parameters, or 18 parameters for more complicated bright spot models.
 
-        The bright spot is modelled as a linear strip at an angle to the line of centres.
+        The bright spot is modelled as a linear strip at an angle to the tangent to the disc
+        rim at the point where the gas stream meets the disc.
         A fraction of the bright spot strip radiates isotropically, whilst the remainder
         is beamed normal to the surface (in the simple model). In the more complex model
         the bright spot can be made to decay in brightness along it's length at different
@@ -107,7 +108,10 @@ class CV:
         ulimb  -  linear limb darkening parameter for white dwarf
         rwd    -  white dwarf radius (scaled to XL1)
         scale  -  bright spot scale (scaled to XL1)
-        az     -  the azimuth of the bright spot strip (w.r.t to line of centres between stars)
+        az     -  the azimuth of the bright spot strip in degrees, measured from the tangent
+                  to the disc rim at the bright spot position (az = 0 places the strip along
+                  the rim). Note that this differs from the C++ LFIT, where az is measured from
+                  the line of centres between the stars.
         fis    -  the fraction of the bright spot's flux which radiates isotropically
         dexp   -  the exponent which governs how the brightness of the disc falls off with radius
         phi0   -  a phase offset
