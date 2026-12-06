@@ -122,7 +122,7 @@ impl Brightspot {
         exp1: Option<f64>, exp2: Option<f64>, 
         tilt: Option<f64>, yaw: Option<f64>) -> Result<(), RocheError> {
 
-        if (q - self.q).abs() < 1e-6 || (rd - self.rd).abs() < 1e-6 {
+        if (q - self.q).abs() > 1e-6 || (rd - self.rd).abs() > 1e-6 {
             self.q = q;
             self.rd = rd;
             let (x, y) = Self::spot_position(self.q, self.rd)?;
