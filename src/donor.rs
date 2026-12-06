@@ -30,6 +30,7 @@ pub struct Donor {
     grid: Vec<Point>, // grid points on the donor star
     gmin: f32, // minimum gravity on the donor star (at back face)
     normalisation: f32, // normalisation factor for the flux
+    norm_incl: f64, // inclination at which normalisation was calculated
     approx: bool, // whether to use the approximation for the ellipsoidal variation amplitude
 }
 
@@ -63,6 +64,7 @@ impl Donor {
             grid: Vec::with_capacity(grid_size),
             gmin: 0.0,
             normalisation: -1.0, // -1 indicates not calculated yet
+            norm_incl: f64::NAN,
             approx,
         };
         donor
@@ -188,10 +190,17 @@ impl Donor {
     }
 
     fn initialise(& mut self, incl: f64) -> Result<(), RocheError> {
-        if self.grid.is_empty() && !self.approx {
-            // called before grid is calculated
-            println!("Warning: calculating flux before grid is calculated. Call update_grid() first.");
+        if self.approx {
+            // Kopal approximation needs no grid or normalisation
+            return Ok(());
+        }
+        if self.grid.is_empty() {
+            // grid not yet built, or cleared by a change in q
             self.update_grid()?;
+        }
+        // normalisation depends on inclination, so recompute if it has changed
+        if (incl - self.norm_incl).abs() > 1e-6 || self.norm_incl.is_nan() {
+            self.normalisation = -1.0;
         }
         // set normalisation if not set
         if self.normalisation < 0.0 {
@@ -210,6 +219,7 @@ impl Donor {
                 flux as f32
             }).sum();
             self.normalisation = sum;
+            self.norm_incl = incl;
         }
         Ok(())
     }
@@ -249,13 +259,15 @@ impl Donor {
         sum / self.normalisation as f64
     }
 
-    #[pyo3(signature=(_q, incl, phases, widths=None), text_signature="(q, incl, phases, widths=None)")]
-    pub fn calcflux(&mut self, _q: f64, incl: f64, phases: Vec<f64>, widths: Option<Vec<f64>>) -> PyResult<Vec<f64>> {
+    #[pyo3(signature=(q, incl, phases, widths=None), text_signature="(q, incl, phases, widths=None)")]
+    pub fn calcflux(&mut self, q: f64, incl: f64, phases: Vec<f64>, widths: Option<Vec<f64>>) -> PyResult<Vec<f64>> {
 
         let n: usize = phases.len();
 
         // calculate flux at each phase in phases, for given q and incl
         let mut fluxes: Vec<f64> = vec![0.0; n];
+        // has q changed since last time? If so, invalidate grid and normalisation
+        self.tweak(q as f32);
         // painless if not needed, so do each time
         self.initialise(incl)?;
 
