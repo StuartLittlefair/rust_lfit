@@ -261,14 +261,9 @@ impl Brightspot {
     }
 
     // tangent to disc rim at the bright spot position (in radians, relative to line of centres)
+    // Points 90 degrees ahead of the radius vector from the white dwarf to the spot.
     pub fn get_tangent(&self) -> f64 {
-        let mut alpha = (self.y).atan2(self.x);
-        if alpha < 0.0 {
-            // alpha is between -pi and pi
-            // if negative, the spot is slightly behind the disc (alpha > pi)
-            alpha  =  FRAC_PI_2 - alpha;
-        } 
-        alpha + TAU/4.0
+        self.y.atan2(self.x) + FRAC_PI_2
     }
 
     // azimuth of bright spot relative to the line of centres, given azimuth w.r.t the disc tangent (in degrees)
